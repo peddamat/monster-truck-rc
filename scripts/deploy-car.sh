@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Upload the car receiver to the ESP32-C3 SuperMini.
+# Usage: ./scripts/deploy-car.sh [port]   (default: auto-detect)
+# Requires: pip install mpremote
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+PORT="${1:-auto}"
+CONNECT=(connect "$PORT")
+[ "$PORT" = "auto" ] && CONNECT=()
+
+mpremote ${CONNECT[@]+"${CONNECT[@]}"} fs cp car/rccar.py :rccar.py + fs cp car/main.py :main.py + reset
+echo "Car files uploaded. Open the REPL with: mpremote ${CONNECT[*]} repl"

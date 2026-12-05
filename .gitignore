@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.mpy
+*.bin
+.venv/
+.vscode/
+.DS_Store
+controller/boot.original.py
