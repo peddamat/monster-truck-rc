@@ -31,6 +31,7 @@ Control is **arcade style**: one stick drives forward/back, the other steers. Th
 | `docs/protocol.md` | ESP-NOW packet format and channel map | — |
 | `scripts/deploy-car.sh` | Upload car files with `mpremote` | your computer |
 | `scripts/deploy-controller.sh` | Upload controller files with `mpremote` | your computer |
+| `scripts/mpremote.sh` | Finds `mpremote` (or `python -m mpremote`) for the deploy scripts | your computer |
 | `.github/copilot-instructions.md` | Context and rules for GitHub Copilot | — |
 
 ## Hardware
@@ -64,9 +65,9 @@ U1's traces to all four driver inputs must be cut, otherwise U1 fights the Super
    esptool --chip esp32c3 --port /dev/ttyACM0 erase_flash
    esptool --chip esp32c3 --port /dev/ttyACM0 write_flash 0 ESP32_GENERIC_C3-<version>.bin
    ```
-2. Upload the car files:
+2. Install `mpremote` (`python -m pip install --user mpremote`; on Windows `py -m pip install --user mpremote`) and upload the car files. The deploy scripts fall back to `python -m mpremote` if the `mpremote` command isn't on PATH.
    ```sh
-   ./scripts/deploy-car.sh /dev/ttyACM0
+   ./scripts/deploy-car.sh /dev/ttyACM0     # Windows / Git Bash: COM30 etc.
    ```
 3. Read the MAC from the REPL: `MAC address of the receiver: xx:xx:xx:xx:xx:xx`.
 

@@ -6,6 +6,7 @@
 # Requires: pip install mpremote
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/mpremote.sh
 
 PORT="${1:-auto}"
 CONNECT=(connect "$PORT")
@@ -16,5 +17,5 @@ if grep -q 'xaa\\xbb\\xcc' controller/tx.py; then
   exit 1
 fi
 
-mpremote ${CONNECT[@]+"${CONNECT[@]}"} fs cp controller/tx.py :tx.py + fs cp controller/boot.py :boot.py + reset
+"${MPREMOTE[@]}" ${CONNECT[@]+"${CONNECT[@]}"} fs cp controller/tx.py :tx.py + fs cp controller/boot.py :boot.py + reset
 echo "Controller files uploaded."
