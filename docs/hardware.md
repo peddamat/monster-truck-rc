@@ -82,7 +82,20 @@ If boot problems appear, move left BI to a free non-strapping GPIO (GPIO4 or GPI
 - **Shared ground** between the SuperMini and board V− is required.
 - Don't power the SuperMini from the board's 3.3 V rail (C10): it's sized for U1, not for Wi-Fi transmit peaks.
 - Disconnect the buck output from the 5V pin while USB is plugged in, so the two supplies don't fight.
-- There is no LiPo low-voltage cutoff. Use a 2S LiPo alarm on the balance lead, or add an ADC battery monitor.
+- The SuperMini only sees 5 V from the buck, so the battery monitor needs its own divider (below). Without it there is no LiPo low-voltage cutoff; use a 2S LiPo alarm on the balance lead.
+
+### Battery monitor (optional)
+
+```
+pack + (after the switch) ──[ 100 kΩ ]──┬──[ 33 kΩ ]── GND
+                                        └── ADC GPIO (0, 1, 3 or 4)
+```
+
+- Ratio (100 + 33) / 33 ≈ 4.03, so 8.4 V → 2.08 V at the pin, inside the C3 ADC's ~2.5 V range. Add 100 nF from the ADC pin to GND to smooth motor noise.
+- Set `BATT_PIN` to the GPIO on the web page's **Battery** tab (or in the settings block), then use **Calibrate** with a multimeter reading to correct `BATT_DIV_X1000`.
+- Use GPIO 0, 1, 3 or 4 (ADC1). GPIO2 is a strapping pin and GPIO5 is a motor output.
+- The divider draws about 60 µA, so unplug the pack for storage.
+- Readings below 1 V are ignored, so running on USB without a pack doesn't trigger the cutoff.
 
 ## Measurements
 

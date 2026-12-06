@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster Truck RC</title>
+<style>
+:root{--bg:#111418;--card:#1b2027;--fg:#e6e9ee;--mut:#8b95a3;--acc:#3fa7ff;--ok:#3ccf74;--warn:#f0b429;--bad:#ef5350;--line:#2b323c}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;z-index:5;background:#0b0d10;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 auto 0 0}
+.pill{padding:2px 9px;border-radius:99px;font-size:13px;background:var(--line);white-space:nowrap}
+.pill.ok{background:#1d4d31;color:#b9f5cf}.pill.warn{background:#5a4510;color:#ffe29a}.pill.bad{background:#5c1e1d;color:#ffc1bf}
+nav{display:flex;gap:4px;padding:8px 12px 0;flex-wrap:wrap}
+nav button{background:none;border:1px solid var(--line);color:var(--mut);padding:6px 12px;border-radius:8px 8px 0 0;cursor:pointer}
+nav button.on{background:var(--card);color:var(--fg);border-bottom-color:var(--card)}
+main{padding:0 12px 90px;max-width:880px;margin:0 auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kv{background:#151a20;border-radius:8px;padding:6px 9px}.kv b{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.row{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{font-weight:600}.row small{grid-column:2;color:var(--mut)}
+.ctl{display:flex;gap:8px;align-items:center}
+.ctl input[type=range]{flex:1}
+input,select{background:#0f1317;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+input[type=number]{width:96px}input[type=text],input[type=password]{width:100%}
+input[type=checkbox]{width:20px;height:20px}
+button.b{background:var(--acc);color:#04121f;border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer}
+button.b:disabled{opacity:.5}
+button.s{background:var(--line);color:var(--fg)}button.d{background:var(--bad);color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.bar{position:relative;height:16px;background:#0f1317;border-radius:4px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;background:var(--acc)}
+.bar:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mut)}
+.bars{display:grid;grid-template-columns:70px 1fr 56px;gap:6px 8px;align-items:center;font-size:13px}
+.mut{color:var(--mut)}.wt{color:var(--warn)}
+footer{position:fixed;bottom:0;left:0;right:0;background:#0b0d10;border-top:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:5}
+#msg{margin-left:auto;font-size:13px;max-width:60%;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;border-top:1px solid var(--line);text-align:left}
+progress{width:100%;height:14px}
+pre{white-space:pre-wrap;background:#0f1317;border-radius:6px;padding:8px;font-size:12px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚚 Monster Truck</h1>
+  <span id="pLink" class="pill">…</span>
+  <span id="pBatt" class="pill">🔋 –</span>
+  <span id="pWeb" class="pill mut">offline</span>
+</header>
+<nav id="tabs"></nav>
+<main>
+<section id="t-status">
+  <div class="card"><h2>Drive</h2>
+    <div class="bars">
+      <span>Throttle</span><div class="bar"><i id="bThr"></i></div><span id="vThr">–</span>
+      <span>Steer</span><div class="bar"><i id="bSte"></i></div><span id="vSte">–</span>
+      <span>Left</span><div class="bar"><i id="bL"></i></div><span id="vL">–</span>
+      <span>Right</span><div class="bar"><i id="bR"></i></div><span id="vR">–</span>
+    </div>
+  </div>
+  <div class="card"><h2>Link &amp; system</h2><div class="grid" id="kv"></div></div>
+  <div class="card"><h2>Remote (raw packet)</h2><div class="grid" id="sticks"></div>
+    <div class="btns"><button class="b s" onclick="post('/api/recenter').then(()=>note('Centres re-learned from the next packet; keep sticks centred'))">Re-learn stick centres</button></div>
+  </div>
+</section>
+<section id="t-drive"></section>
+<section id="t-power"></section>
+<section id="t-battery"></section>
+<section id="t-wifi"></section>
+<section id="t-update">
+  <div class="card"><h2>Firmware (MicroPython)</h2><div class="grid" id="fwkv"></div>
+    <p class="mut" id="fwhelp"></p>
+    <input type="file" id="fwFile" accept=".bin,.app-bin">
+    <div class="btns"><button class="b" id="fwBtn" onclick="flashFw()">Flash firmware</button>
+      <button class="b s" id="otherBtn" onclick="bootOther()">Boot other slot</button></div>
+    <progress id="fwProg" value="0" max="1" hidden></progress><pre id="fwOut" hidden></pre>
+  </div>
+  <div class="card"><h2>Car software</h2>
+    <p class="mut">Upload a new <code>rccar.py</code>, <code>webui.py</code>, <code>main.py</code> or <code>index.html</code>. Python files are syntax-checked on the car, the old copy is kept as <code>.bak</code>, and if the new code crashes at startup <code>main.py</code> restores it automatically.</p>
+    <input type="file" id="upFile" multiple accept=".py,.html">
+    <div class="btns"><button class="b" onclick="uploadFiles()">Upload</button><button class="b s" onclick="reboot()">Reboot</button></div>
+    <progress id="upProg" value="0" max="1" hidden></progress><pre id="upOut" hidden></pre>
+  </div>
+  <div class="card"><h2>Files on the car</h2><table id="files"></table><p class="mut" id="fsInfo"></p></div>
+  <div class="card"><h2>Settings backup</h2>
+    <div class="btns"><button class="b s" onclick="exportCfg()">Export settings</button>
+      <label class="b s" style="display:inline-block">Import settings<input type="file" id="impFile" accept=".json" hidden onchange="importCfg(this)"></label>
+      <button class="b d" onclick="resetCfg()">Reset all to defaults</button></div>
+  </div>
+</section>
+</main>
+<footer>
+  <button class="b" id="saveBtn" onclick="save()">Save to car</button>
+  <button class="b s" onclick="loadCfg().then(()=>note('Reloaded from car'))">Reload</button>
+  <span id="msg" class="mut"></span>
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+const INPUTS={1:'Left stick ↔ (1)',2:'Left stick ↕ (2)',3:'Slider (3)',4:'Right stick ↔ (4)',5:'Right stick ↕ (5)'};
+// [tab, key, label, help, options]. Live fields apply as you change them; the
+// rest (radio settings) only apply on Save because they restart the Wi-Fi.
+const F=[
+ ['drive','THROTTLE_IDX','Throttle input','Remote control that drives forward/back.',INPUTS],
+ ['drive','STEER_IDX','Steering input','Remote control that turns the car.',INPUTS],
+ ['drive','MAX_PCT','Top speed','Speed limit for both sides (%). Lower = gentler and longer battery life.'],
+ ['drive','STEER_PCT','Steering authority','How hard the car turns (%). 60 calms it down.'],
+ ['drive','RAMP_MS','Acceleration ramp','Time from stop to full power (ms). Softens launches and current spikes; braking stays instant. 0 = off.'],
+ ['drive','DEADZONE','Stick deadzone','ADC counts around centre treated as zero. Raise if the car creeps.'],
+ ['drive','INVERT_THROTTLE','Invert throttle','Stick up drives backwards.'],
+ ['drive','INVERT_STEER','Invert steering','Steering is mirrored.'],
+ ['drive','INVERT_LEFT','Invert left side','Only the left side runs backwards.'],
+ ['drive','INVERT_RIGHT','Invert right side','Only the right side runs backwards.'],
+ ['drive','PWM_FREQ','PWM frequency','Motor PWM in Hz. Higher is quieter; lower gives more low-speed torque.'],
+ ['drive','DEBUG','USB debug prints','Print stick values over USB about 4×/s.'],
+ ['power','CPU_MHZ','CPU clock','80 MHz uses noticeably less current and is plenty for ESP-NOW and this page.',{80:'80 MHz (saver)',160:'160 MHz'}],
+ ['power','IDLE_SLEEP_S','Idle sleep after','Seconds without the remote (and with this page off) before the car light-sleeps, waking briefly to listen. 0 = never.'],
+ ['power','SLEEP_MS','Sleep time','Light-sleep per idle cycle (ms). Longer saves more but the car takes longer to notice the remote.'],
+ ['power','LISTEN_MS','Listen window','Radio-on time per idle cycle (ms).'],
+ ['power','LED_ENABLE','Status LED','Turn off to save a few mA.'],
+ ['power','WIFI_TXPOWER','Wi-Fi TX power','dBm. The remote waits for the car\'s ACKs, so lowering this can shorten range.',null,1],
+ ['battery','BATT_PIN','Monitor pin','ADC GPIO with the 100k/33k divider. Leave off unless the divider is fitted.',{'-1':'Off (not fitted)',0:'GPIO0',1:'GPIO1',3:'GPIO3',4:'GPIO4'}],
+ ['battery','BATT_CELLS','Cells','LiPo cells in series (2S = 2).'],
+ ['battery','BATT_DIV_X1000','Divider ratio ×1000','(R1+R2)/R2 × 1000. Use Calibrate below rather than editing by hand.'],
+ ['battery','BATT_WARN_MV','Low warning','Pack mV. Below this (for 3 s) top speed drops to the low-battery limit.'],
+ ['battery','LOW_BATT_PCT','Low-battery speed','Top speed (%) while the battery is low.'],
+ ['battery','BATT_CUTOFF_MV','Cutoff','Pack mV. Below this for 5 s the car shuts down until power-cycled. 6400 = 3.2 V/cell.'],
+ ['wifi','WEB_AT_BOOT','Start Wi-Fi at boot','Otherwise hold the remote button for 3 s (sticks centred) to turn this page on or off.'],
+ ['wifi','WEB_TIMEOUT_S','Auto-off after','Seconds with no phone connected before the access point turns off to save power. 0 = never.'],
+ ['wifi','WEB_SSID','Network name','',null,1],
+ ['wifi','WEB_PASSWORD','Password','WPA2, 8–63 characters.',null,1],
+ ['wifi','WIFI_CHANNEL','Wi-Fi channel','Must match controller/tx.py, or the remote stops working!',null,1],
+];
+const TABS={status:'Status',drive:'Drive',power:'Power',battery:'Battery',wifi:'Wi-Fi',update:'Updates'};
+let cfg=null,busy=0,st=null,liveT=null,pend={};
+
+function note(t,cls){const m=$('msg');m.textContent=t;m.className=cls||'mut'}
+async function req(u,o){const r=await fetch(u,o);const j=await r.json().catch(()=>({error:r.statusText}));if(!r.ok)throw new Error(j.error||r.status);return j}
+const post=(u,b)=>req(u,{method:'POST',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):''});
+
+function tabs(){const n=$('tabs');for(const k in TABS){const b=document.createElement('button');b.textContent=TABS[k];b.onclick=()=>show(k);b.id='n-'+k;n.appendChild(b)}show(location.hash.slice(1)||'status')}
+function show(k){if(!TABS[k])k='status';for(const t in TABS){$('t-'+t).classList.toggle('on',t==k);$('n-'+t).classList.toggle('on',t==k)}history.replaceState(null,'','#'+k);if(k=='update')loadFiles()}
+
+function build(){
+  const cards={};
+  for(const [tab,key,label,help,opts,manual] of F){
+    const p=cfg.params[key];if(!p)continue;
+    if(!cards[tab]){const c=document.createElement('div');c.className='card';c.innerHTML='<h2>'+TABS[tab]+' settings</h2>';$('t-'+tab).appendChild(c);cards[tab]=c}
+    const row=document.createElement('div');row.className='row';
+    let h='<label for="f-'+key+'">'+label+'</label><div class="ctl">';
+    if(p[0]=='b')h+='<input type="checkbox" id="f-'+key+'">';
+    else if(p[0]=='s')h+='<input type="'+(key.includes('PASS')?'password':'text')+'" id="f-'+key+'" minlength="'+p[1]+'" maxlength="'+p[2]+'">';
+    else if(p[0]=='c'){h+='<select id="f-'+key+'">';for(const v of p[1])h+='<option value="'+v+'">'+((opts&&opts[v])||v)+'</option>';h+='</select>'}
+    else{const big=p[2]-p[1]>5000;h+=(big?'':'<input type="range" id="r-'+key+'" min="'+p[1]+'" max="'+p[2]+'">')+'<input type="number" id="f-'+key+'" min="'+p[1]+'" max="'+p[2]+'">'}
+    h+='</div><small>'+help+(manual?' <span class="wt">Applied on Save.</span>':'')+' Default: '+cfg.defaults[key]+'</small>';
+    row.innerHTML=h;cards[tab].appendChild(row);
+    const el=$('f-'+key),r=$('r-'+key);
+    const ch=()=>{if(r)r.value=el.value;changed(key,!manual)};
+    el.addEventListener(p[0]=='b'||p[0]=='c'?'change':'input',ch);
+    if(r)r.addEventListener('input',()=>{el.value=r.value;changed(key,!manual)});
+  }
+  const b=document.createElement('div');b.className='card';
+  b.innerHTML='<h2>Calibrate voltage</h2><p class="mut">Measure the pack with a multimeter and enter it here; the divider ratio is corrected from the current reading.</p><div class="ctl"><input type="number" id="calV" step="0.01" placeholder="8.12"> V <button class="b s" onclick="calibrate()">Calibrate</button></div>';
+  $('t-battery').appendChild(b);
+  const w=document.createElement('div');w.className='card';
+  w.innerHTML='<p class="mut">The page is served by the car\'s own access point at <b>http://192.168.4.1</b>. It shares the radio with the remote, so it always uses the ESP-NOW channel.</p>';
+  $('t-wifi').appendChild(w);
+}
+function val(key){const p=cfg.params[key],el=$('f-'+key);if(p[0]=='b')return el.checked;if(p[0]=='s')return el.value;return parseInt(el.value,10)}
+function fill(){for(const [,key] of F){const el=$('f-'+key);if(!el)continue;const v=cfg.values[key];if(cfg.params[key][0]=='b')el.checked=v;else el.value=v;const r=$('r-'+key);if(r)r.value=v}pend={};note('')}
+function changed(key,live){
+  const v=val(key),p=cfg.params[key];
+  if(p[0]!='b'&&p[0]!='s'&&(isNaN(v)||(p[0]=='i'&&(v<p[1]||v>p[2]))))return;
+  pend[key]=v;
+  if(!live){note('Unsaved Wi-Fi change','wt');return}
+  clearTimeout(liveT);liveT=setTimeout(async()=>{
+    const live={};for(const k in pend){if(!F.find(f=>f[1]==k)[5]){live[k]=pend[k]}}
+    try{cfg=await post('/api/config',{values:live});note('Applied live (not saved yet)','wt')}catch(e){note(e.message,'wt')}
+  },250);
+}
+async function loadCfg(){cfg=await req('/api/config');fill()}
+async function save(){
+  const values={};for(const [,key] of F)if($('f-'+key))values[key]=val(key);
+  const radio=['WEB_SSID','WEB_PASSWORD','WIFI_CHANNEL'].filter(k=>values[k]!==cfg.values[k]);
+  if(radio.length&&!confirm('Changing '+radio.join(', ')+' restarts the car\'s Wi-Fi. Reconnect your phone afterwards'+(radio.includes('WIFI_CHANNEL')?' and update WIFI channel in controller/tx.py':'')+'. Continue?'))return;
+  try{cfg=await post('/api/config',{values,save:true});fill();note('Saved to car','ok')}catch(e){note(e.message,'wt')}
+}
+async function resetCfg(){if(!confirm('Reset every setting to the defaults in rccar.py?'))return;try{cfg=await post('/api/config/reset');fill();note('Defaults restored','ok')}catch(e){note(e.message,'wt')}}
+function exportCfg(){const v=Object.assign({},cfg.values);delete v.WEB_PASSWORD;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(v,null,1)],{type:'application/json'}));a.download='rccar-settings.json';a.click()}
+async function importCfg(inp){try{const v=JSON.parse(await inp.files[0].text());delete v.WEB_PASSWORD;cfg=await post('/api/config',{values:v,save:true});fill();note('Imported and saved','ok')}catch(e){note('Import failed: '+e.message,'wt')}inp.value=''}
+async function calibrate(){
+  const v=parseFloat($('calV').value);if(!st||!st.batt_mv)return note('No battery reading (monitor pin off or pack unplugged)','wt');
+  if(!(v>1))return note('Enter the measured pack voltage','wt');
+  const div=Math.round(cfg.values.BATT_DIV_X1000*v*1000/st.batt_mv);
+  try{cfg=await post('/api/config',{values:{BATT_DIV_X1000:div},save:true});fill();note('Divider set to '+div,'ok')}catch(e){note(e.message,'wt')}
+}
+
+function bar(id,v,span){const i=$('b'+id),f=Math.max(-1,Math.min(1,v/span));i.style.left=(f<0?50+f*50:50)+'%';i.style.width=Math.abs(f*50)+'%';i.style.background=f<0?'var(--warn)':'var(--acc)';$('v'+id).textContent=Math.round(f*100)+'%'}
+function kv(el,o){$(el).innerHTML=Object.entries(o).map(([k,v])=>'<div class="kv"><b>'+k+'</b>'+v+'</div>').join('')}
+function up(s){const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+'h ':'')+m+'m '+s%60+'s'}
+async function poll(){
+  if(!busy)try{
+    st=await req('/api/status');
+    const L=$('pLink');L.textContent=st.linked?'📶 linked':'⛔ no remote';L.className='pill '+(st.linked?'ok':'bad');
+    const B=$('pBatt');if(st.batt_mv){B.textContent='🔋 '+(st.batt_mv/1000).toFixed(2)+' V · '+st.batt_pct+'%';B.className='pill '+(st.batt_low?'bad':st.batt_pct<30?'warn':'ok')}else{B.textContent='🔋 –';B.className='pill'}
+    $('pWeb').textContent='online';$('pWeb').className='pill ok';
+    bar('Thr',st.throttle,st.span);bar('Ste',st.steer,st.span);bar('L',st.left,st.span);bar('R',st.right,st.span);
+    kv('kv',{'Remote':st.linked?'linked':'lost '+(st.rx_age_ms/1000).toFixed(1)+' s ago','Signal':st.rssi!=null?st.rssi+' dBm':'–','Packets':st.packets+(st.bad?' ('+st.bad+' bad)':''),
+      'Stick centres':st.centres[0]==null?'learning…':st.centres.join(' / '),'Uptime':up(st.uptime_s),'CPU':st.cpu_mhz+' MHz','Free RAM':Math.round(st.mem_free/1024)+' KB','Phones on Wi-Fi':st.clients,'Car MAC':st.mac});
+    const names=['Switch','L ↔','L ↕','Slider','R ↔','R ↕','Button','K2','K3','K4'];
+    $('sticks').innerHTML=st.sticks?st.sticks.map((v,i)=>'<div class="kv"><b>'+i+' · '+names[i]+'</b>'+(i==6?(v?'up':'PRESSED'):v)+'</div>').join(''):'<span class="mut">No packets yet</span>';
+    fwShow(st.fw);
+  }catch(e){$('pWeb').textContent='offline';$('pWeb').className='pill bad'}
+  setTimeout(poll,1000);
+}
+function fwShow(fw){
+  kv('fwkv',{'MicroPython':fw.version,'Running slot':fw.running||'–','OTA':fw.ota?'ready → '+fw.next+' ('+Math.round(fw.slot_size/1024)+' KB)':'not available'});
+  $('fwhelp').innerHTML=fw.ota?'Upload the <b>app-only</b> image (<code>.app-bin</code> from micropython.org, or <code>*-app.bin</code> from <code>scripts/make_ota_firmware.py</code>). The car checks it, writes the spare slot, verifies it and reboots. If the new firmware misbehaves, use <b>Boot other slot</b>.':
+    'This firmware has no OTA slots. Flash the <code>*-ota.bin</code> image made by <code>scripts/make_ota_firmware.py</code> over USB once (see README); after that, firmware updates work from here.';
+  $('fwBtn').disabled=$('otherBtn').disabled=!fw.ota;
+}
+function send(url,file,prog,out){
+  return new Promise((ok,bad)=>{
+    const x=new XMLHttpRequest();x.open('POST',url);prog.hidden=false;prog.value=0;
+    x.upload.onprogress=e=>{prog.max=e.total;prog.value=e.loaded};
+    x.onload=()=>{let j;try{j=JSON.parse(x.responseText)}catch(e){j={error:x.responseText}}out.hidden=false;out.textContent=JSON.stringify(j,null,1);x.status==200?ok(j):bad(new Error(j.error))};
+    x.onerror=()=>bad(new Error('connection lost'));x.send(file);
+  });
+}
+async function uploadFiles(){
+  const fs=$('upFile').files;if(!fs.length)return note('Choose a file first','wt');
+  busy++;try{for(const f of fs){note('Uploading '+f.name+'…');await send('/api/ota/file?name='+encodeURIComponent(f.name),f,$('upProg'),$('upOut'))}
+    note('Uploaded. Reboot to run the new code.','ok');loadFiles()}catch(e){note(e.message,'wt')}finally{busy--}
+}
+async function flashFw(){
+  const f=$('fwFile').files[0];if(!f)return note('Choose the .app-bin file first','wt');
+  if(!confirm('Flash '+f.name+' ('+Math.round(f.size/1024)+' KB)? Motors stop and the car reboots afterwards.'))return;
+  busy++;note('Flashing… keep the phone close and the car powered');
+  try{const j=await send('/api/ota/firmware',f,$('fwProg'),$('fwOut'));note(j.msg+' Reconnect in ~10 s.','ok')}catch(e){note(e.message,'wt')}finally{busy--}
+}
+async function bootOther(){if(!confirm('Reboot into the other firmware slot?'))return;try{const j=await post('/api/ota/boot-other');note(j.msg,'ok')}catch(e){note(e.message,'wt')}}
+async function reboot(){if(!confirm('Reboot the car?'))return;try{await post('/api/reboot');note('Rebooting… reconnect in ~10 s','ok')}catch(e){note(e.message,'wt')}}
+async function restore(n){if(!confirm('Restore '+n+' from '+n+'.bak?'))return;try{const j=await post('/api/ota/restore?name='+n);note(j.msg,'ok');loadFiles()}catch(e){note(e.message,'wt')}}
+async function loadFiles(){
+  try{const j=await req('/api/files');
+    $('files').innerHTML='<tr><th>File</th><th>Size</th><th></th></tr>'+j.files.map(f=>'<tr><td>'+f.name+'</td><td>'+f.size+'</td><td>'+(f.updatable&&f.backup?'<button class="b s" onclick="restore(\''+f.name+'\')">Restore .bak</button>':'')+'</td></tr>').join('');
+    $('fsInfo').textContent=Math.round(j.free/1024)+' KB free of '+Math.round(j.total/1024)+' KB'+(j.pending?' · update pending confirmation (runs 15 s after reboot)':'');
+  }catch(e){}
+}
+tabs();
+loadCfg().then(build).then(fill).catch(e=>note('Could not load settings: '+e.message,'wt'));
+poll();
+</script>
+</body>
+</html>

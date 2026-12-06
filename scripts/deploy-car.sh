@@ -9,5 +9,6 @@ PORT="${1:-auto}"
 CONNECT=(connect "$PORT")
 [ "$PORT" = "auto" ] && CONNECT=()
 
-mpremote ${CONNECT[@]+"${CONNECT[@]}"} fs cp car/rccar.py :rccar.py + fs cp car/main.py :main.py + reset
+mpremote ${CONNECT[@]+"${CONNECT[@]}"} fs cp car/rccar.py :rccar.py + fs cp car/webui.py :webui.py \
+  + fs cp car/index.html :index.html + fs cp car/main.py :main.py + reset
 echo "Car files uploaded. Open the REPL with: mpremote ${CONNECT[*]} repl"
